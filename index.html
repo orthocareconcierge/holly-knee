@@ -411,6 +411,12 @@ body {
       <div class="prog-pill" id="daily-progress">0 of 0 done today</div>
       <div id="daily-list"></div>
 
+      <!-- HIP FLEXOR SECTION -->
+      <div class="section-label" style="margin-top:28px;">Hip Flexor</div>
+      <div class="card card-gold intro-card"><p id="hipflex-intro"></p></div>
+      <div class="prog-pill" id="hipflex-progress">0 of 0 done today</div>
+      <div id="hipflex-list"></div>
+
       <!-- SESSION WRAP-UP -->
       <div class="card" style="margin-top:18px;">
         <label style="font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:7px;">How did today feel?</label>
@@ -541,6 +547,17 @@ const dailyExercises = [
 const poolIntro = '';
 const poolExercises = [];
 
+// --- HIP FLEXOR SECTION ----------------------------------------------
+const hipflexIntro = 'Hip flexor work for your right hip. Move slowly and stay in a comfortable, pain-free range.';
+const hipflexExercises = [
+  { name: 'Kneeling Hip Flexor Stretch', rx: '30 sec hold · 3 reps · once daily · RIGHT', log: false, video: 'kneeling-hip-flexor-stretch.mp4',
+    cues: ['Half-kneel with your right knee down on a pad and your left foot flat in front, both legs at about 90/90.', 'Extend tall through your body and tuck your pelvis under on the right, kneeling side.', 'Do not lean forward. The stretch comes from the pelvic tuck, not the lean. You should feel it across the front of your right hip.'] },
+  { name: 'Eccentric Hip Flexor (Reverse Sit-Up)', rx: '10 reps · slow 3 to 5 sec lower · 2 sets', log: false, video: '',
+    cues: ['Sit tall on the edge of a bench with your feet flat on the floor.', 'Anchor your feet so they cannot lift: set a weighted bar across the tops of your feet so it blocks them from rising without pressing down on them, or tuck your feet under a heavy, stable object.', 'Cross your arms on your chest and hold your body in one straight line, like a plank from your head to your hips.', 'Keeping that straight plank line, slowly lean your whole body backward as one unit. Do not bend at the waist. Control the lowering with your core and hip flexors, like a slow reverse sit-up.', 'Lean back only as far as you can control, then return to tall. Move slowly, the controlled lowering is the point.'] },
+  { name: 'Glute Primers', rx: '10 reps · 3 to 5 sec hold · daily', log: false, video: 'glute-primers.mp4',
+    cues: ['Start in a tall kneeling position with a band or cable between your legs, anchored low to the ground behind you.', 'Tuck your pelvis under and squeeze your glutes to set the position.', 'Keeping your spine long and straight, hinge at the waist and slowly shift your weight backwards as your trunk comes forward. Do not round or curve your spine.', 'Hold for a few seconds, then use your glutes to hinge back up at the waist.', 'Squeeze your glutes hard at the top of the motion.'] }
+];
+
 // --- GOALS -----------------------------------------------------------
 const goals = [
   { title: 'Get the Knee Fully Straight', desc: 'Full extension is the early priority, which is why the extension hangs and quad work matter so much. A knee that straightens all the way lets you walk normally.' },
@@ -630,9 +647,9 @@ function showProgramTab(tab) {
 }
 
 // ---------- SECTION HELPERS ----------
-function sectionData(section) { return section === 'daily' ? dailyExercises : poolExercises; }
+function sectionData(section) { return section === 'daily' ? dailyExercises : section === 'hipflex' ? hipflexExercises : poolExercises; }
 function sectionPrefix(section) {
-  return section === 'daily' ? ('d-' + todayKey()) : ('p-r' + poolRound);
+  return section === 'daily' ? ('d-' + todayKey()) : section === 'hipflex' ? ('hf-' + todayKey()) : ('p-r' + poolRound);
 }
 function exKey(section, idx)    { return sectionPrefix(section) + '-ex' + idx; }
 function checkKey(section, idx) { return exKey(section, idx) + '-done'; }
@@ -648,8 +665,11 @@ function doneCount(section) {
 function renderToday() {
   document.getElementById('client-name-hero').textContent = CLIENT_NAME;
   document.getElementById('daily-intro').textContent = dailyIntro;
+  document.getElementById('hipflex-intro').textContent = hipflexIntro;
   document.getElementById('daily-list').innerHTML = sectionData('daily').map((ex, i) => exerciseCard('daily', i, ex)).join('');
+  document.getElementById('hipflex-list').innerHTML = sectionData('hipflex').map((ex, i) => exerciseCard('hipflex', i, ex)).join('');
   updateProgress('daily');
+  updateProgress('hipflex');
   document.getElementById('session-notes').value = hepLog['s-' + todayKey() + '-notes'] || '';
 }
 
@@ -699,7 +719,7 @@ function toggleCheck(section, idx) {
   document.getElementById('check-' + section + '-' + idx)?.classList.toggle('done', done);
   document.getElementById('card-' + section + '-' + idx)?.classList.toggle('done-card', done);
   updateProgress(section);
-  if (section === 'daily') checkDailyComplete();
+  if (section === 'daily' || section === 'hipflex') checkDailyComplete();
   if (section === 'pool') maybeOfferReset();
   syncTodayHistory();
   saveAll();
@@ -732,7 +752,7 @@ function updateProgress(section) {
   const done = doneCount(section);
   const el = document.getElementById(section + '-progress');
   if (!el) return;
-  if (section === 'daily') {
+  if (section === 'daily' || section === 'hipflex') {
     el.textContent = done + ' of ' + total + ' done today';
     el.classList.toggle('complete', done === total && total > 0);
   } else {
@@ -748,8 +768,8 @@ function updateProgress(section) {
 
 // ---------- AUTO-COMPLETE THE DAY ----------
 function checkDailyComplete() {
-  const total = dailyExercises.length;
-  if (total > 0 && doneCount('daily') === total) {
+  const total = dailyExercises.length + hipflexExercises.length;
+  if (total > 0 && (doneCount('daily') + doneCount('hipflex')) === total) {
     const date = todayKey();
     if (!completedDays.includes(date)) {
       completedDays.push(date);
@@ -764,7 +784,7 @@ function upsertTodayHistory() {
   history = history.filter(h => h.date !== date);
   history.push({
     date: date,
-    dailyDone: doneCount('daily'), dailyTotal: dailyExercises.length,
+    dailyDone: doneCount('daily') + doneCount('hipflex'), dailyTotal: dailyExercises.length + hipflexExercises.length,
     poolDone: doneCount('pool'), poolTotal: poolExercises.length,
     round: poolRound,
     notes: hepLog['s-' + date + '-notes'] || ''
@@ -774,10 +794,10 @@ function upsertTodayHistory() {
 function syncTodayHistory() {
   const date = todayKey();
   history = history.filter(h => h.date !== date);
-  if (doneCount('daily') > 0 || doneCount('pool') > 0) {
+  if (doneCount('daily') > 0 || doneCount('hipflex') > 0 || doneCount('pool') > 0) {
     history.push({
       date: date,
-      dailyDone: doneCount('daily'), dailyTotal: dailyExercises.length,
+      dailyDone: doneCount('daily') + doneCount('hipflex'), dailyTotal: dailyExercises.length + hipflexExercises.length,
       poolDone: doneCount('pool'), poolTotal: poolExercises.length,
       round: poolRound,
       notes: hepLog['s-' + date + '-notes'] || ''
